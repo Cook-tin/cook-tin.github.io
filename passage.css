@@ -1,0 +1,32 @@
+.photo-passage {
+  --passage-background: #0c0c0d;
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  overflow: hidden;
+  background: var(--passage-background);
+  color: #ededeb;
+  opacity: 1;
+}
+.photo-passage[hidden] { display: none; }
+.passage-wordmark {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  font: 600 30px/1 "Geist", ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -.03em;
+  white-space: nowrap;
+}
+.photo-passage .ring-photo {
+  position: absolute;
+  display: block;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  translate: -50% -50%;
+  object-fit: contain;
+}
+.portal.is-passing .portal-orbit .ring-photo { opacity: 0; }

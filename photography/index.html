@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>TINWeb</title>
+<meta name="description" content="Explore the Visions photography collection in a photo sphere or browse the complete index." data-zh-content="探索 Visions 的照片球，或打开索引预览全部摄影作品。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0c0d">
+
+<link rel="stylesheet" id="visions-fonts" href="../assets/fonts.css">
+<script>
+  if (location.protocol === 'file:') document.querySelector('#visions-fonts').href = '../assets/fonts-offline.css';
+</script>
+<style>
+:root{
+  --bg:#0c0c0d;
+  --ink:#ededeb;
+  --mute:#8a8a88;
+  --pill:#1c1c1e;
+  --pill-h:#262628;
+  --line:#232325;
+  --sans:"Geist","PingFang SC","Microsoft YaHei",ui-sans-serif,system-ui,sans-serif;
+  --serif:"Newsreader","Songti SC",ui-serif,Georgia,serif;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+html{background:var(--bg)}
+body{
+  background:var(--bg);color:var(--ink);
+  font-family:var(--sans);
+  overflow:hidden;overscroll-behavior:none;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  text-rendering:optimizeLegibility;
+}
+::selection{background:#2f2f33;color:#fff}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+img{display:block}
+h1,h2,h3,p{margin:0;font-weight:400}
+
+/* ---------- views ---------- */
+.view{position:fixed;inset:0;visibility:hidden}
+.view.is-active{visibility:visible}
+.view canvas{display:block}
+
+/* ---------- dock ---------- */
+.dock{
+  position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 16px);
+  transform:translateX(-50%);z-index:50;
+  display:flex;align-items:center;gap:4px;padding:5px;
+  border:1px solid rgba(255,255,255,.09);border-radius:12px;
+  background:rgba(28,28,30,.8);
+  -webkit-backdrop-filter:blur(16px) saturate(1.4);
+  backdrop-filter:blur(16px) saturate(1.4);
+  box-shadow:0 12px 40px rgba(0,0,0,.45);
+}
+.dock-back,.tab{
+  min-height:40px;display:grid;place-items:center;border-radius:6px;
+  font-size:14px;font-weight:500;
+}
+.dock-back{
+  min-width:58px;padding-inline:10px;margin-right:4px;
+  background:rgba(255,255,255,.08);white-space:nowrap;
+}
+.tab{min-width:40px;padding-inline:10px;color:#bebebc}
+.dock-back:hover,.tab:hover{background:rgba(255,255,255,.12)}
+.tab[aria-current="page"]{background:#b8d4fc;color:var(--bg)}
+.dock a:focus-visible,.tile:focus-visible,.ov-close:focus-visible{
+  outline:2px solid #c6d8ff;outline-offset:2px;
+}
+
+/* ---------- gallery ---------- */
+#galleryCanvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.g-mark{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  font-weight:600;font-size:30px;letter-spacing:-.03em;line-height:1;
+  opacity:0;pointer-events:none;white-space:nowrap;
+}
+.g-side{
+  position:absolute;top:50%;transform:translateY(-50%);
+  font-size:13px;letter-spacing:.01em;color:var(--ink);
+  overflow:hidden;padding:2px 0;pointer-events:none;
+}
+.g-side span{display:block}
+.g-side--l{left:9%}
+.g-side--r{right:9%;text-align:right}
+.g-count.is-out{opacity:0;translate:-50% -14px}
+.g-count{
+  position:absolute;left:50%;bottom:78px;translate:-50% 0;
+  transition:opacity .6s var(--ease),translate .6s var(--ease);
+  font-family:var(--serif);font-size:14px;color:var(--ink);
+  font-variant-numeric:tabular-nums;letter-spacing:.04em;opacity:0;
+  pointer-events:none;
+}
+.g-caption{
+  position:absolute;left:50%;bottom:74px;translate:-50% 0;
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  text-align:center;pointer-events:none;opacity:0;
+}
+.g-cap-title{font-size:13px;font-weight:500;letter-spacing:.01em}
+.g-cap-cat{font-family:var(--serif);font-size:14px;color:var(--mute)}
+.g-hint{
+  position:absolute;left:28px;bottom:26px;font-size:10px;letter-spacing:.24em;
+  color:var(--mute);opacity:0;pointer-events:none;text-transform:uppercase;
+}
+.cursor-label{
+  position:fixed;left:0;top:0;z-index:80;pointer-events:none;
+  padding:6px 10px;border-radius:4px;background:rgba(237,237,235,.92);color:#0c0c0d;
+  font-size:12px;font-weight:500;line-height:1;opacity:0;transform:scale(.6);
+  white-space:nowrap;
+}
+
+/* overview panel */
+.g-overview{
+  position:fixed;left:50%;bottom:78px;translate:-50% 0;transform:translateY(16px);
+  width:min(600px,calc(100vw - 48px));z-index:40;opacity:0;pointer-events:none;
+}
+.g-overview.is-open{opacity:1;pointer-events:auto}
+.ov-top{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.ov-title{font-size:15px;font-weight:500;line-height:1.2}
+.ov-title span{font-family:var(--serif);font-size:15px;color:var(--mute);margin-left:8px}
+.ov-close{
+  font-size:12px;height:26px;padding:0 10px;border-radius:5px;background:var(--pill);
+  color:var(--ink);transition:background .3s var(--ease);flex:none;
+}
+.ov-close:hover{background:var(--pill-h)}
+.ov-desc{
+  font-family:var(--serif);font-size:17px;line-height:1.35;color:#cfcfcc;
+  max-width:54ch;margin-top:12px;
+}
+.ov-tags{display:flex;gap:6px;margin-top:16px;flex-wrap:wrap}
+.ov-tags span{
+  font-size:11px;padding:5px 8px;border-radius:4px;background:var(--pill);color:var(--mute);
+}
+
+/* ---------- projects ---------- */
+.view--projects{background:var(--bg)}
+.proj-scroll{
+  position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  scrollbar-width:none;
+}
+.proj-scroll::-webkit-scrollbar{display:none}
+.proj-head{
+  padding:200px 24px 0;text-align:center;
+}
+.proj-head h1{
+  font-size:16px;font-weight:500;letter-spacing:-.01em;line-height:1.5;
+  display:inline;
+}
+.proj-head h1 .ser{font-family:var(--serif);font-size:17px;font-weight:400;letter-spacing:0}
+.proj-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:40px 8px;padding:80px 8px 0;
+}
+.tile{position:relative;display:block;cursor:pointer}
+.tile-media{
+  position:relative;overflow:hidden;border-radius:3px;background:#161617;
+  aspect-ratio:3/4;
+}
+.tile-media img{
+  width:100%;height:100%;object-fit:cover;
+  transition:transform 1.1s var(--ease);
+}
+@media (hover:hover) and (pointer:fine){.tile:hover .tile-media img{transform:scale(1.045)}}
+.chip{
+  position:absolute;left:8px;top:8px;z-index:2;
+  font-size:12px;font-weight:500;line-height:1;
+  padding:6px 8px 4px;border-radius:4px;
+  background:rgba(18,18,20,.42);
+  -webkit-backdrop-filter:blur(14px) saturate(1.3);
+  backdrop-filter:blur(14px) saturate(1.3);
+  border:1px solid rgba(255,255,255,.09);
+  color:rgba(255,255,255,.92);
+  white-space:pre;
+}
+.tile-meta{padding:12px 2px 0}
+.tile-meta h2{font-size:12px;font-weight:500;line-height:1.2}
+.tile-meta p{font-family:var(--serif);font-size:13px;color:var(--mute);margin-top:6px}
+.proj-foot{
+  display:flex;justify-content:center;gap:8px;
+  font-family:var(--serif);font-size:13px;color:var(--mute);
+  padding:240px 24px 120px;
+}
+.view-bubble{
+  position:fixed;left:0;top:0;width:64px;height:64px;border-radius:50%;
+  background:rgba(237,237,235,.94);color:#0c0c0d;z-index:30;
+  display:grid;place-items:center;font-family:var(--serif);font-style:italic;font-size:16px;
+  pointer-events:none;opacity:0;transform:scale(.6);
+  transition:opacity .25s var(--ease),transform .35s var(--ease);
+}
+.view-bubble.is-visible{opacity:1;transform:scale(1)}
+.lens{
+  position:absolute;left:0;right:0;height:9vh;pointer-events:none;z-index:5;
+  -webkit-backdrop-filter:blur(7px) saturate(1.25) brightness(1.06);
+  backdrop-filter:blur(7px) saturate(1.25) brightness(1.06);
+}
+.lens--top{top:0;-webkit-mask-image:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.45) 55%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.45) 55%,transparent 100%)}
+.lens--bottom{bottom:0;-webkit-mask-image:linear-gradient(to top,#000 0%,rgba(0,0,0,.45) 55%,transparent 100%);mask-image:linear-gradient(to top,#000 0%,rgba(0,0,0,.45) 55%,transparent 100%)}
+.lens::after{
+  content:"";position:absolute;inset:0;opacity:.5;mix-blend-mode:screen;
+}
+.lens--top::after{background:linear-gradient(to bottom,rgba(120,150,255,.05),transparent 70%),linear-gradient(to bottom,rgba(255,90,90,.045),transparent 40%)}
+.lens--bottom::after{background:linear-gradient(to top,rgba(120,150,255,.05),transparent 70%),linear-gradient(to top,rgba(255,90,90,.045),transparent 40%)}
+
+/* lightbox */
+.lightbox{
+  position:fixed;inset:0;margin:auto;padding:0;border:0;
+  width:fit-content;max-width:none;max-height:calc(100dvh - 28px);
+  overflow:auto;overscroll-behavior:contain;background:transparent;color:var(--ink);
+}
+.lightbox::backdrop{
+  background:rgba(8,8,9,.86);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+}
+.lightbox[open]{animation:lightbox-in .35s var(--ease)}
+@keyframes lightbox-in{from{opacity:0;transform:translateY(10px)}}
+.lb-inner{width:min(1100px,calc(100vw - 48px));display:flex;flex-direction:column;gap:18px}
+.lb-fig{display:flex;justify-content:center}
+.lb-fig img{
+  max-width:100%;max-height:70dvh;width:auto;height:auto;
+  border-radius:6px;object-fit:contain;
+}
+.lb-info{display:flex;align-items:flex-start;justify-content:space-between;gap:24px}
+.lb-left{max-width:60ch}
+.lb-title{font-size:15px;font-weight:500}
+.lb-title span{font-family:var(--serif);color:var(--mute);margin-left:8px;font-size:15px}
+.lb-desc{font-family:var(--serif);font-size:17px;line-height:1.35;color:#cfcfcc;margin-top:10px}
+
+/* ---------- 3D fallback ---------- */
+.gallery-status{
+  position:absolute;top:50%;left:50%;translate:-50% -50%;
+  width:min(90vw,32rem);text-align:center;line-height:1.6;
+}
+.gallery-status a{display:inline-block;margin-top:12px;text-decoration:underline;text-underline-offset:4px}
+.view--gallery.is-fallback > :not(#galleryFallback){display:none}
+
+/* ---------- mobile ---------- */
+@media (max-width:1024px){
+  .g-side{display:none}
+  .proj-grid{grid-template-columns:repeat(2,1fr)}
+  .proj-head{padding-top:150px}
+  .proj-foot{padding-top:180px}
+}
+@media (max-width:640px){
+  .dock{top:calc(env(safe-area-inset-top) + 12px)}
+  .proj-grid{grid-template-columns:1fr;row-gap:32px}
+  .proj-head{padding:120px 18px 0}
+  .proj-head h1{font-size:15px}
+  .proj-foot{justify-content:space-between;padding:140px 18px 90px}
+  .lb-inner{width:calc(100vw - 28px);gap:14px}
+  .lb-fig img{max-height:58dvh}
+  .lb-desc{font-size:15px}
+  .g-hint{left:18px;bottom:calc(env(safe-area-inset-bottom) + 22px)}
+  .g-caption{bottom:calc(env(safe-area-inset-bottom) + 52px)}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition-duration:.001ms!important;animation-duration:.001ms!important}
+}
+
+</style>
+<link rel="stylesheet" href="../passage.css">
+<script src="../language.js"></script>
+<script src="./copy.js"></script>
+</head>
+<body>
+
+<nav class="dock" aria-label="Portfolio navigation" data-zh-aria-label="作品集导航">
+  <a class="dock-back" id="returnLink" href="../index.html?return=photography#photography" data-language-link data-en="Back">返回</a>
+  <a class="tab" href="./index.html#gallery" data-view="gallery" data-language-link aria-label="Orb" data-zh-aria-label="照片球">Orb</a>
+  <a class="tab" href="./index.html#projects" data-view="projects" data-language-link aria-label="All" data-zh-aria-label="全部作品">All</a>
+</nav>
+<div class="photo-passage" id="photo-passage" data-portfolio data-gallery aria-hidden="true" hidden><p class="passage-wordmark">Visions</p></div>
+<script src="../passage.js"></script>
+
+<section class="view view--gallery" id="view-gallery" aria-label="Gallery" data-zh-aria-label="画廊" inert>
+  <canvas id="galleryCanvas" aria-hidden="true"></canvas>
+  <p class="gallery-status" id="galleryStatus" role="status" data-zh="画廊加载中…">Loading gallery…</p>
+  <div class="gallery-status" id="galleryFallback" hidden>
+    <p data-zh="暂时无法加载照片球。">The photo sphere is unavailable.</p>
+    <a id="indexFallbackLink" href="./index.html#projects" data-language-link data-zh="浏览作品索引">Browse the photography index</a>
+  </div>
+  <div class="g-mark" id="gMark">Visions</div>
+  <div class="g-side g-side--l"><span id="sideL">Visions</span></div>
+  <div class="g-side g-side--r"><span id="sideR" data-zh="摄影与视觉手记">Photography &amp; visual notes</span></div>
+  <div class="g-count" id="gCount">001</div>
+  <div class="g-caption" id="gCaption">
+    <div class="g-cap-title" id="capTitle"></div>
+    <div class="g-cap-cat" id="capCat"></div>
+  </div>
+  <div class="g-hint" id="gHint" data-zh="拖动探索">Drag to explore</div>
+  <div class="g-overview" id="gOverview" inert>
+    <div class="ov-top">
+      <div class="ov-title"><span id="ovTitle"></span><span id="ovMeta"></span></div>
+      <button class="ov-close" id="ovClose" data-zh="关闭">Close</button>
+    </div>
+    <p class="ov-desc" id="ovDesc"></p>
+    <div class="ov-tags"><span data-zh="摄影">Photography</span><span>iPhone 15 Pro</span><span data-zh="2026 年索引">Index 2026</span></div>
+  </div>
+</section>
+
+<!-- ============ PROJECTS ============ -->
+<section class="view view--projects" id="view-projects" aria-label="Photography index" data-zh-aria-label="作品索引" inert>
+  <div class="proj-scroll" id="projScroll">
+    <header class="proj-head">
+      <h1><span class="sans" data-zh="摄影选集">A Curated Selection of </span><span class="ser" data-zh=" · 安静的地方">Photography and Quiet Places</span></h1>
+    </header>
+    <div class="proj-grid" id="projGrid"></div>
+    <footer class="proj-foot"><span>Visions</span><span data-zh="索引 2025–2026">Index 2025–2026</span></footer>
+  </div>
+  <div class="lens lens--top"></div>
+  <div class="lens lens--bottom"></div>
+  <div class="view-bubble" id="viewBubble" aria-hidden="true" data-zh="查看">View</div>
+</section>
+
+<template id="tileTemplate">
+  <a class="tile">
+    <div class="tile-media">
+      <img alt="" loading="lazy" decoding="async">
+      <span class="chip"></span>
+    </div>
+    <div class="tile-meta">
+      <h2></h2>
+      <p></p>
+    </div>
+  </a>
+</template>
+
+<dialog class="lightbox" id="lightbox" aria-labelledby="lbTitle">
+  <div class="lb-inner">
+    <div class="lb-fig"><img id="lbImg" alt=""></div>
+    <div class="lb-info">
+      <div class="lb-left">
+        <div class="lb-title"><span id="lbTitle"></span><span id="lbMeta"></span></div>
+        <p class="lb-desc" id="lbDesc"></p>
+      </div>
+      <button class="ov-close" id="lbClose" autofocus data-zh="关闭">Close</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="cursor-label" id="cursorLabel" aria-hidden="true">Overview</div>
+
+
+
+<script src="./gallery.js"></script>
+</body>
+<!-- Third-party notices
+Three.js
+The MIT License
+
+Copyright © 2010-2023 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+Geist
+Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://openfontlicense.org
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+Newsreader
+Copyright 2020 The Newsreader Project Authors (http://github.com/productiontype/Newsreader)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+-->
+</html>

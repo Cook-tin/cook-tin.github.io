@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0c0c0d">
+  <meta name="description" content="Tin 的个人网站，收录摄影作品与个人项目。" data-en-content="Tin's personal site, with photography and independent projects.">
+  <title>TINWeb</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./language.css">
+  <link rel="stylesheet" href="./passage.css">
+  <script src="./language.js"></script>
+  <script src="./home-loading.js"></script>
+  <script src="./passage.js" defer></script>
+  <script src="./home.js" defer></script>
+  <script src="./assets/gsap.min.js" defer></script>
+  <script src="./home-motion.js" defer></script>
+  <script src="./effects/shaders.js" defer></script>
+  <script src="./effects/halftone.js" defer></script>
+  <script src="./effects.js" defer></script>
+  <script src="./navigation.js" defer></script>
+  <script src="./flowing-menu.js" defer></script>
+  <script src="./contact.js" defer></script>
+</head>
+<body class="personal">
+  <div class="site-loading" aria-hidden="true">
+    <div class="site-loading-bar"><div class="site-loading-fill"></div></div>
+  </div>
+  <div class="floating-controls" data-hero>
+    <div class="language-switch" role="group" aria-label="网站语言" data-en-aria-label="Site language">
+      <button type="button" data-select-language="zh" aria-pressed="true" aria-label="简体中文" lang="zh-CN">中</button>
+      <button type="button" data-select-language="en" aria-pressed="false" aria-label="English" lang="en">EN</button>
+    </div>
+    <button class="menu-button" id="open-navigation" type="button" aria-label="展开菜单" data-en-aria-label="Open menu" aria-controls="site-navigation" aria-expanded="false" aria-haspopup="dialog">
+      <span class="menu-icon" aria-hidden="true"></span>
+    </button>
+  </div>
+
+  <dialog class="wheel-dialog" id="site-navigation" aria-label="站点菜单" data-en-aria-label="Site menu">
+    <div class="wheel-panel">
+      <button class="menu-button wheel-close" id="close-navigation" type="button" aria-label="收起菜单" data-en-aria-label="Close menu">
+        <span class="close-icon" aria-hidden="true"></span>
+      </button>
+      <nav class="site-nav option-wheel" aria-label="主导航" data-en-aria-label="Main navigation">
+        <a class="wheel-link" href="#home" aria-current="location" data-en="Home">首页</a>
+        <a class="wheel-link" href="#about" data-en="About me">关于我</a>
+        <a class="wheel-link" href="#photography" data-en="Portfolio">作品集</a>
+        <a class="wheel-link" href="#projects" data-en="Projects">项目</a>
+        <a class="wheel-link" href="#contact" data-en="Contact">联系</a>
+      </nav>
+    </div>
+  </dialog>
+
+  <main>
+    <section class="hero" id="home" aria-labelledby="home-title">
+      <div class="effect-layer effect-threads" data-effect="threads" aria-hidden="true"><canvas></canvas></div>
+      <div class="hero-layout wrap">
+        <h1 class="hero-title motion-line" id="home-title" lang="en"><span>Welcome</span></h1>
+        <p class="hero-name motion-line" lang="en"><span>I M TIN</span></p>
+      </div>
+      <div class="hero-opening" aria-hidden="true" hidden>
+        <div class="hero-opening-top"></div>
+        <div class="hero-opening-bottom"></div>
+        <div class="hero-opening-seam"></div>
+      </div>
+    </section>
+
+    <section class="about" id="about" aria-labelledby="about-title">
+      <div class="effect-layer effect-rays" data-effect="rays" aria-hidden="true"><canvas></canvas></div>
+      <div class="wrap about-layout">
+        <h2 class="section-title motion-line" id="about-title"><span data-en="About me">关于我</span></h2>
+        <div class="about-copy">
+          <p class="about-intro" data-en="Tin, my online handle.">Tin，我的网名。</p>
+          <p data-en="I love photography and design, the way visuals weave together with stories.">我喜欢摄影设计，画面与故事交织的感觉。</p>
+          <blockquote>
+            <p data-en="I believe technology is more than just a tool. It can carry native romance, the romance that belongs to us.">我相信技术不止是工具，技术也可以用来承载本土的，属于我们自己的浪漫。</p>
+            <footer data-en="November 30">来自 11 月 30 日</footer>
+          </blockquote>
+        </div>
+      </div>
+    </section>
+
+    <section class="portal" id="photography" aria-labelledby="photography-title">
+      <div class="portal-orbit" id="portal-orbit" aria-hidden="true"></div>
+      <div class="portal-content">
+        <h2 id="photography-title">
+          <span class="motion-line"><span data-en="Through my">属于我的</span></span>
+          <strong class="motion-line"><span data-en="eyes">视觉</span></strong>
+        </h2>
+        <a class="primary-link" id="open-portfolio" href="./photography/index.html?entry=home#gallery" data-language-link data-en="Open photography">进入摄影作品集</a>
+      </div>
+    </section>
+
+    <section class="projects" id="projects" aria-labelledby="projects-title">
+      <div class="projects-heading">
+        <div class="effect-layer effect-ascii" data-effect="ascii" aria-hidden="true"><canvas></canvas></div>
+        <div class="wrap">
+          <h2 class="section-title motion-line" id="projects-title"><span data-en="Projects">项目</span></h2>
+        </div>
+      </div>
+      <div class="wrap">
+        <ul class="project-menu" id="project-list" aria-labelledby="projects-title">
+          <!-- 项目列表在这里编辑。每一整个 li 是一条项目。
+               新增时复制一个完整的 li 并粘贴在列表里，删除时把对应的 li 整块删掉。
+               直接改标签里的中文和 data-en 里的英文。若项目没有简介，可删掉 p 那一行。
+               项目链接写在下方 a 标签的 href 里。把 #home 换成对应的网址或相对路径。 -->
+          <li class="project-row">
+            <a class="project-entry" href="#home">
+              <h3 class="project-title" data-en="Personal website">个人网站</h3>
+              <p data-en="A bilingual home for my photography and projects.">收录摄影作品和项目的双语个人网站。</p>
+            </a>
+          </li>
+          <li class="project-row">
+            <a class="project-entry" href="http://8.138.232.121/">
+              <h3 class="project-title">NiceTools</h3>
+              <p data-en="A toolbox for personal use.">个人使用的工具箱。</p>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="contact" id="contact" aria-labelledby="contact-title">
+      <div class="wrap contact-layout">
+        <div class="contact-copy">
+          <h2 class="section-title motion-line" id="contact-title"><span data-en="Contact">联系</span></h2>
+          <div class="contact-links">
+            <div class="contact-row">
+              <svg class="contact-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M9.1 3.8c-4.1 0-7.4 2.5-7.4 5.7 0 1.8 1 3.4 2.6 4.5l-.7 2 2.4-1.1c.8.2 1.6.4 2.5.4a6.1 6.1 0 0 1-.2-1.5c0-3.3 3.1-6 7-6h.8c-.9-2.3-3.7-4-7-4ZM6.6 9.4a.9.9 0 1 1 0-1.8.9.9 0 0 1 0 1.8Zm4.5 0a.9.9 0 1 1 0-1.8.9.9 0 0 1 0 1.8Z"/>
+                <path d="M22.4 13.8c0-2.7-2.8-4.9-6.2-4.9S10 11.1 10 13.8s2.8 4.9 6.2 4.9c.7 0 1.4-.1 2-.3l2.1 1-.6-1.7c1.6-.9 2.7-2.3 2.7-3.9Zm-8.2-.6a.8.8 0 1 1 0-1.6.8.8 0 0 1 0 1.6Zm3.8 0a.8.8 0 1 1 0-1.6.8.8 0 0 1 0 1.6Z"/>
+              </svg>
+              <div>
+                <span class="contact-label" data-en="WeChat">微信</span>
+                <span class="contact-handle" id="wechat-id">Tin_w807wxiD</span>
+              </div>
+              <button class="contact-copy-button" id="copy-wechat" type="button" data-en="Copy" aria-label="复制微信号" data-en-aria-label="Copy WeChat ID">复制</button>
+            </div>
+            <a class="contact-row contact-link" href="https://github.com/Cook-tin" target="_blank" rel="noopener noreferrer">
+              <svg class="contact-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.64-1.25-1.64-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1.01 1.72 2.65 1.22 3.29.93.1-.73.4-1.22.72-1.5-2.5-.28-5.13-1.25-5.13-5.56 0-1.23.44-2.24 1.16-3.03-.12-.28-.5-1.43.11-2.99 0 0 .95-.3 3.1 1.16a10.8 10.8 0 0 1 5.64 0c2.15-1.46 3.1-1.16 3.1-1.16.61 1.56.23 2.71.11 2.99.72.79 1.16 1.8 1.16 3.03 0 4.32-2.64 5.27-5.15 5.55.41.35.77 1.03.77 2.08v3.1c0 .3.2.65.78.54A11.25 11.25 0 0 0 12 .75Z"/>
+              </svg>
+              <div>
+                <span class="contact-label">GitHub</span>
+                <span class="contact-handle">Cook-tin</span>
+              </div>
+            </a>
+          </div>
+          <p class="copy-status" id="wechat-status" role="status" aria-live="polite"></p>
+        </div>
+        <figure class="contact-portrait" data-effect="halftone">
+          <img src="./assets/nicesleet.png" alt="穿白金配色服装、举着镐的像素角色" data-en-alt="Voxel character in white and gold, holding a pickaxe" width="1080" height="1080" loading="lazy" decoding="async" fetchpriority="low">
+          <canvas aria-hidden="true"></canvas>
+        </figure>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <small>© 2026 Tin</small>
+      <a href="#home" data-en="Back to top">返回顶部</a>
+    </div>
+  </footer>
+
+  <div class="photo-passage" id="photo-passage" aria-hidden="true" hidden>
+    <p class="passage-wordmark">Visions</p>
+  </div>
+</body>
+</html>
