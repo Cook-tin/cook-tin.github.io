@@ -2,9 +2,10 @@
   'use strict';
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const navigation = performance.getEntriesByType('navigation')[0];
+  const navigationType = performance.getEntriesByType('navigation')[0]?.type;
+  // A reload can restore a lower scroll position after the scripts first see the top.
   if (reducedMotion.matches || scrollY > 48 || (location.hash && location.hash !== '#home')
-    || navigation?.type === 'back_forward') return;
+    || navigationType === 'reload' || navigationType === 'back_forward') return;
 
   const root = document.documentElement;
   let resolveOpening;

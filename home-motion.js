@@ -74,8 +74,7 @@
   }
 
   function playOpening() {
-    const navigation = performance.getEntriesByType('navigation')[0];
-    if (scrollY > 48 || (location.hash && location.hash !== '#home') || navigation?.type === 'back_forward') return null;
+    if (scrollY > 48 || (location.hash && location.hash !== '#home')) return null;
 
     const curtain = document.querySelector('.hero-opening');
     const top = curtain.querySelector('.hero-opening-top');
@@ -116,13 +115,9 @@
   }
 
   let finishOpening;
-  if (window.HomeLoading) {
-    window.HomeLoading.opening.then(shouldPlay => {
-      if (shouldPlay && !reducedMotion.matches) finishOpening = playOpening();
-    });
-  } else {
-    finishOpening = playOpening();
-  }
+  window.HomeLoading?.opening.then(shouldPlay => {
+    if (shouldPlay && !reducedMotion.matches) finishOpening = playOpening();
+  });
   if (observer) {
     const about = document.querySelector('#about-title');
     const biography = [...document.querySelectorAll('.about-copy > *')];
