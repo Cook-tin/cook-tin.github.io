@@ -1,2 +1,13 @@
+# Local dependencies and test output
+node_modules/
+playwright-report/
+test-results/
+*.log
+.DS_Store
+Thumbs.db
+.env
+.env.*
+
+# Unused local photographs
 /photography/dusk.jpg
 /photography/shadow.jpg

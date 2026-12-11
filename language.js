@@ -11,9 +11,13 @@
     try { return localStorage.getItem(storageKey); }
     catch { return null; }
   };
-  const addressLanguage = fromAddress();
-  const savedLanguage = fromStorage();
-  let language = valid(addressLanguage) ? addressLanguage : valid(savedLanguage) ? savedLanguage : 'zh';
+  function initialLanguage() {
+    const requested = fromAddress();
+    if (valid(requested)) return requested;
+    const saved = fromStorage();
+    return valid(saved) ? saved : 'en';
+  }
+  let language = initialLanguage();
 
   const pick = (chinese, english) => language === 'en' ? english : chinese;
 
@@ -59,8 +63,8 @@
     if (!valid(next) || next === language) return;
     language = next;
     setDocumentLanguage();
-    try { localStorage.setItem(storageKey, language); } catch { /* The route still carries the choice. */ }
     if (updateAddress) {
+      try { localStorage.setItem(storageKey, language); } catch { /* The route still carries the choice. */ }
       const url = new URL(location.href);
       url.searchParams.set('lang', language);
       try { history.replaceState(history.state, '', url.href); } catch { /* Local files can restrict history. */ }
@@ -75,6 +79,10 @@
     const control = event.target.closest?.('[data-select-language]');
     if (control) change(control.dataset.selectLanguage, true);
   });
-  window.addEventListener('popstate', () => change(fromAddress(), false));
-  window.SiteLanguage = { pick, apply, onChange: subscriber => subscribers.add(subscriber) };
+  window.addEventListener('popstate', () => change(initialLanguage(), false));
+  window.SiteLanguage = { pick, apply, onChange(subscriber) {
+    subscribers.add(subscriber);
+    return () => subscribers.delete(subscriber);
+  } };
 })();
+

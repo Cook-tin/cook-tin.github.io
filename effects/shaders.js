@@ -184,9 +184,11 @@ window.TinShaders = {
           d = abs(y - t.x) / sqrt(1.0 + bend * bend / (aspect * aspect));
           // The tangent loses the opposite half of the glow where mirrored strands meet.
           float shown = smoothstep(hub + 0.12, hub + 0.22, head);
-          if (joinWeight > 0.0 && shown > 0.0) {
+          if (uLight < 0.5 && joinWeight > 0.0 && shown > 0.0) {
             d = mix(d, pinchDistance(point, hub, i, n, aspect), joinWeight * shown);
           }
+          // Ink follows the analytic curve all the way to the hub, including on tall screens.
+          if (uLight > 0.5) d = abs(y - t.x) / length(vec2(1.0, t.y / aspect));
         }
         float g = uGlow / pow(max(d / width, pixel * 0.35), uFalloff) * front * born;
         float onLine = exp(-d / (width * 0.012));
@@ -222,7 +224,8 @@ window.TinShaders = {
         vec3 tint = mix(palette(ci), uCore, 0.3 * lift);
         color += g * tint;
         energy += g;
-        float stroke = smoothstep(0.45, 1.3, g);
+        float radius = max(pixel, 0.00115) * width * (1.0 + light * 0.25);
+        float stroke = (1.0 - smoothstep(radius - pixel * 0.65, radius + pixel * 0.65, d)) * born;
         inkColor += tint * stroke;
         ink += stroke;
       }

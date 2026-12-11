@@ -20,11 +20,11 @@
   const imagePath = portfolioPage ? './ring/' : './photography/ring/';
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const background = '#0c0c0d';
+  const themeColor = document.querySelector('meta[name=theme-color]');
   const ease = 'cubic-bezier(.22,.75,.24,1)';
   const animations = new Set();
   let passagePhotos = [];
   let generation = 0;
-  let arrivalTimer;
   const entry = new URLSearchParams(location.search).get('entry');
   const incoming = stage.hasAttribute('data-gallery') && entry === 'home'
     && (!location.hash || location.hash === '#gallery') && !motion.matches;
@@ -92,6 +92,11 @@
     return { left: x + 'px', top: y + 'px', width: width + 'px', height: height + 'px', filter };
   }
 
+  function preparePhotos() {
+    if (!passagePhotos.length) passagePhotos = createCards(stage);
+    return Promise.allSettled(passagePhotos.map(photo => photo.decode()));
+  }
+
   function open() {
     if (!passagePhotos.length) passagePhotos = createCards(stage);
     stage.hidden = false;
@@ -103,16 +108,16 @@
   }
 
   function play(element, frames, duration) {
-    const animation = element.animate(frames, { duration, easing: ease });
+    const animation = element.animate(frames, { duration, easing: ease, fill: 'both' });
     animations.add(animation);
-    return animation.finished.catch(() => {}).finally(() => animations.delete(animation));
+    return animation.finished.catch(() => {});
   }
 
   function reset() {
     generation++;
-    clearTimeout(arrivalTimer);
-    for (const animation of animations) animation.cancel();
     stage.hidden = true;
+    for (const animation of animations) animation.cancel();
+    animations.clear();
   }
 
   function animateBetween(from, to, duration) {
@@ -125,14 +130,20 @@
       location.assign(url);
       return;
     }
+    await preparePhotos();
+    const from = portalPose(cards);
     const token = open();
+    cards[0].closest('.portal').classList.add('is-passing');
     const duration = 710;
     await Promise.all([
-      ...animateBetween(portalPose(cards), circlePose(), duration),
+      ...animateBetween(from, circlePose(), duration),
       play(stage, [{ backgroundColor: 'transparent' }, { backgroundColor: background }], duration),
       play(wordmark, [{ opacity: 0 }, { opacity: 0, offset: .48 }, { opacity: 1 }], duration)
     ]);
-    if (token === generation) location.assign(url);
+    if (token === generation) {
+      themeColor.content = background;
+      location.assign(url);
+    }
   }
 
   async function returnToHome(url) {
@@ -140,6 +151,8 @@
       location.assign(url);
       return;
     }
+    await preparePhotos();
+    if (!stage.hidden) return;
     const token = open();
     setPose(circlePose());
     await play(stage, [{ opacity: 0, transform: 'scale(.97)' }, { opacity: 1, transform: 'scale(1)' }], 360);
@@ -152,6 +165,9 @@
       return;
     }
     const token = open();
+    // Keep the dark ring in place until its equivalents on the light page can be painted.
+    await Promise.allSettled([...cards, ...passagePhotos].map(img => img.decode()));
+    if (token !== generation) return;
     const duration = 650;
     await Promise.all([
       ...animateBetween(circlePose(), portalPose(cards), duration),
@@ -168,7 +184,6 @@
 
   async function finishGalleryArrival() {
     if (!incoming || stage.hidden) return;
-    clearTimeout(arrivalTimer);
     const token = ++generation;
     if (stage.animate) await play(stage, [{ opacity: 1 }, { opacity: 0 }], 220);
     if (token === generation) reset();
@@ -178,20 +193,22 @@
     return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
   }
 
-  if (incoming) {
+  if (incoming || (!motion.matches && document.documentElement.classList.contains('returning-to-home'))) {
     showCircle();
-    arrivalTimer = setTimeout(finishGalleryArrival, 4200);
   }
-  if (portfolioPage) {
+  if (portfolioPage) document.addEventListener('DOMContentLoaded', () => {
     const back = document.querySelector('#returnLink');
     back.addEventListener('click', event => {
       if (!sameTabClick(event)) return;
       event.preventDefault();
       if (stage.hidden) returnToHome(back.href);
     });
-  }
+  }, { once: true });
   window.addEventListener('pageshow', event => {
-    if (event.persisted) reset();
+    if (event.persisted) {
+      reset();
+      if (!portfolioPage && document.documentElement.dataset.theme === 'light') themeColor.content = '#F5F6F8';
+    }
   });
 
   window.PhotoPassage = { createCards, loadCards, enterFromHome, revealHome, sameTabClick,

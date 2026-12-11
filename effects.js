@@ -3,6 +3,7 @@
 
   const shaders = window.TinShaders;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const daylight = () => document.documentElement.dataset.theme === 'light';
   const tau = Math.PI * 2;
   const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
   const rgb = hex => hex.match(/[\da-f]{2}/gi).map(channel => parseInt(channel, 16) / 255);
@@ -61,6 +62,7 @@
     const surgeData = new Float32Array(12);
     let presence = 0;
     let settle = 0;
+    let lightMode;
     colorData.set(rgb('#ffffff'));
     colorData.set(rgb('#b8d4fc'), 3);
 
@@ -116,6 +118,14 @@
       gl.bindVertexArray(vao);
       gl.viewport(0, 0, width, height);
       gl.uniform2f(u.uResolution, width, height);
+      if (lightMode !== daylight()) {
+        lightMode = daylight();
+        colorData.set(rgb(lightMode ? '#162E53' : '#FFFFFF'));
+        colorData.set(rgb(lightMode ? '#386BB2' : '#B8D4FC'), 3);
+        gl.uniform1f(u.uLight, lightMode ? 1 : 0);
+        gl.uniform3fv(u.uColors, colorData);
+        gl.uniform3fv(u.uCore, rgb(lightMode ? '#254E87' : '#FFFFFF'));
+      }
       gl.uniform1f(u.uPhase, phase);
       gl.uniform1f(u.uClock, time);
       gl.uniform4f(u.uIntro, time, .12, 1.25, !reduced && time < 1.85 ? 1 : 0);
@@ -166,6 +176,7 @@
       gl.uniform2f(u.uResolution, width, height);
       gl.uniform1f(u.uTime, time * 2.5 * .4);
       gl.uniform1f(u.uReveal, reduced ? 1 : 1 - (1 - Math.min(1, time / 1.6)) ** 3);
+      gl.uniform1f(u.uLight, daylight() ? 1 : 0);
       gl.uniform1f(u.uAim, reduced ? 0 : aim);
       gl.uniform3f(u.uFocus, focus, .1125, reduced ? 0 : strength);
       gl.uniform1f(u.uSway, reduced ? 0 : 1);
@@ -255,7 +266,7 @@
     const trailData = new Float32Array(96);
     const clickData = new Float32Array(16);
     let lastPointer = -1;
-    palette.forEach((color, index) => ramp.set(toLab(color), index * 3));
+    let lightMode;
 
     function bindTexture(index, image, location) {
       gl.activeTexture(gl.TEXTURE0 + index);
@@ -264,6 +275,7 @@
     }
 
     function bindGlyphs(u, { width, height, ratio, time, reduced }) {
+      gl.uniform1f(u.uLight, daylight() ? 1 : 0);
       const cellH = 18 * ratio;
       const cellW = cellH * atlasCellWidth / atlasCellHeight;
       bindTexture(0, source.textures[0], u.uField);
@@ -316,6 +328,11 @@
       gl.uniform1f(fu.uAspect, width / height);
       gl.uniform1f(fu.uTime, time * .5);
       gl.uniform1i(fu.uShape, 0);
+      if (lightMode !== daylight()) {
+        lightMode = daylight();
+        const colors = lightMode ? ['#536990', '#386BB2', '#17396A', '#BFCFE5'] : palette;
+        colors.forEach((color, index) => ramp.set(toLab(color), index * 3));
+      }
       gl.uniform3fv(fu.uRamp, ramp);
       gl.uniform1i(fu.uCount, palette.length);
       gl.uniform1f(fu.uScale, 1);
@@ -402,6 +419,7 @@
     let metrics;
     let dpr;
     let warmed = false;
+    let still = null;
 
     startup?.opening.then(() => {
       startup = null;
@@ -415,7 +433,7 @@
     }
 
     function wake() {
-      if (raf || failed || !visible || document.hidden || (startup && warmed)) return;
+      if (raf || still || failed || !visible || document.hidden || (startup && warmed)) return;
       raf = requestAnimationFrame(frame);
     }
 
@@ -540,6 +558,33 @@
       if (document.hidden) stop();
       else wake();
     });
+    // A WebGL back buffer can be empty after compositing. Give Sweep a readable frame
+    // for its DOM snapshot, without enabling preserveDrawingBuffer on every frame.
+    function captureFrame() {
+      stop();
+      frame(performance.now());
+      if (failed) return;
+      still.width = canvas.width;
+      still.height = canvas.height;
+      still.getContext('2d').drawImage(canvas, 0, 0);
+    }
+    window.addEventListener('tin-sweep-capture', event => {
+      if (!draw || !warmed || !visible || failed || still) return;
+      still = document.createElement('canvas');
+      still.className = 'effect-still';
+      still.setAttribute('aria-hidden', 'true');
+      captureFrame();
+      host.append(still);
+      canvas.style.visibility = 'hidden';
+      event.detail.push(() => {
+        canvas.style.removeProperty('visibility');
+        still.remove();
+        still = null;
+        stop();
+        frame(performance.now());
+      });
+    });
+    window.addEventListener('tin-theme', () => still ? captureFrame() : wake());
     reducedMotion.addEventListener('change', wake);
   }
 
@@ -590,3 +635,4 @@
     }
   }
 })();
+

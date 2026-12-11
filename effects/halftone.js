@@ -40,7 +40,7 @@ uniform float uStill;
 uniform vec4 uBursts[4];
 out vec4 outColor;
 
-const vec3 INK = vec3(0.72157, 0.83137, 0.98824);
+uniform vec3 uInk;
 const mat2 TURN = mat2(0.70710678, -0.70710678, 0.70710678, 0.70710678);
 
 vec4 photo(vec2 point, float lod) {
@@ -76,7 +76,7 @@ void main() {
     reveal = max(reveal, (1.0 - smoothstep(0.0, 53.0, distanceToRing)) * ring.w);
   }
   vec4 sharp = photo(point, 0.0);
-  outColor = mix(vec4(INK * dotAlpha, dotAlpha), vec4(sharp.rgb * sharp.a, sharp.a),
+  outColor = mix(vec4(uInk * dotAlpha, dotAlpha), vec4(sharp.rgb * sharp.a, sharp.a),
     max(uStill, smoothstep(0.0, 1.0, reveal)));
 }`;
 
@@ -157,6 +157,8 @@ void main() {
       gl.uniform1f(u.uCell, Math.min(5.8, Math.max(3.7, cssWidth / 87)));
       gl.uniform1f(u.uTexels, 1 / scale);
       gl.uniform1f(u.uIntro, reduced ? 1 : Math.min(1, age / 1.4));
+      if (document.documentElement.dataset.theme === 'light') gl.uniform3f(u.uInk, 56/255, 107/255, 178/255);
+      else gl.uniform3f(u.uInk, 184/255, 212/255, 252/255);
       gl.uniform1f(u.uStill, reduced ? 1 : 0);
       gl.uniform4fv(u.uBursts, bursts);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -164,3 +166,4 @@ void main() {
     };
   };
 })();
+

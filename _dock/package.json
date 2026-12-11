@@ -1,0 +1,24 @@
+{
+  "name": "tinweb-controls",
+  "version": "1.0.0",
+  "description": "Shared Liquid Glass controls for TINWeb and Visions",
+  "scripts": {
+    "build": "vite build",
+    "test": "node test.mjs",
+    "test:theme": "node theme-check.mjs desktop mobile fallback reduce"
+  },
+  "type": "module",
+  "dependencies": {
+    "@ui-sdk/core": "0.1.0-beta.13",
+    "@ui-sdk/react": "0.1.0-beta.13",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "private": true,
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "playwright": "1.65.2",
+    "tailwindcss": "4.3.5",
+    "vite": "8.4.2"
+  }
+}

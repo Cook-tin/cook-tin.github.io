@@ -395,43 +395,33 @@ a.project-entry { cursor: pointer; }
 .floating-controls {
   position: fixed;
   z-index: 25;
-  inset: 0 0 auto;
+  top: max(.6rem, env(safe-area-inset-top));
+  right: max(var(--edge), env(safe-area-inset-right));
   display: flex;
   align-items: center;
-  justify-content: flex-end;
   gap: .45rem;
-  padding: max(.6rem, env(safe-area-inset-top)) max(var(--edge), env(safe-area-inset-right))
-    .6rem max(var(--edge), env(safe-area-inset-left));
-  background: #10111482;
-  -webkit-backdrop-filter: blur(18px) saturate(125%);
-  backdrop-filter: blur(18px) saturate(125%);
-  box-shadow: 0 .4rem 1.5rem #0004;
-  transition: background-color .3s, box-shadow .3s, backdrop-filter .3s;
 }
-.floating-controls[data-hero] {
-  background: transparent;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  box-shadow: none;
-  pointer-events: none;
+.floating-controls .language-switch, .menu-button {
+  border: none;
+  border-radius: 999px;
+  background: rgb(26 33 45 / 94%);
+  box-shadow: 0 3px 8px #0004, 0 8px 24px #0005;
 }
-.floating-controls[data-hero] :is(.language-switch, .menu-button) { pointer-events: auto; }
-.floating-controls .language-switch { border: 0; gap: .32rem; padding: 0; }
+.floating-controls .language-switch { gap: 0; padding: 4px; }
 .floating-controls .language-switch button, .menu-button {
   display: inline-grid;
   place-items: center;
-  width: 2.7rem;
-  height: 2.7rem;
+  width: 48px;
+  height: 48px;
   padding: 0;
   border: 0;
-  border-radius: 3px;
-  background: #1b202ab8;
+  border-radius: 999px;
   color: #fff;
-  box-shadow: 0 .3rem .9rem #0007;
   font-size: .88rem;
   font-weight: 680;
   cursor: pointer;
 }
+.floating-controls .language-switch button { width: 44px; height: 40px; }
 .floating-controls .language-switch button:hover, .menu-button:hover { background: #273244; }
 .floating-controls .language-switch button[aria-pressed="true"] { background: var(--accent); color: #101010; }
 .menu-icon { display: grid; gap: 4px; }

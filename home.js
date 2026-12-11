@@ -1,10 +1,8 @@
 (() => {
   'use strict';
 
-  window.SiteLanguage.apply();
   const portal = document.querySelector('#photography');
   const portalLink = document.querySelector('#open-portfolio');
-  const controls = document.querySelector('.floating-controls');
   const { createCards, loadCards, enterFromHome, revealHome, sameTabClick, showCircle } = window.PhotoPassage;
   const cards = createCards(document.querySelector('#portal-orbit'), { deferred: 'IntersectionObserver' in window });
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -33,7 +31,6 @@
     if (active === activeSection) return;
     links[activeSection]?.removeAttribute('aria-current');
     links[active].setAttribute('aria-current', 'location');
-    controls.toggleAttribute('data-hero', active === 0);
     activeSection = active;
   }
 
@@ -75,7 +72,6 @@
     if (opening) return;
     opening = true;
     loadCards(cards);
-    if (!motion.matches) portal.classList.add('is-passing');
     enterFromHome(cards, portalLink.href);
   });
 
@@ -96,8 +92,8 @@
       showCircle();
       portal.classList.add('is-passing');
     }
+    document.documentElement.classList.remove('returning-to-home');
     portal.scrollIntoView({ behavior: 'instant', block: 'start' });
-    portalLink.focus({ preventScroll: true });
     updateNavigation();
 
     if (!motion.matches) {
@@ -105,6 +101,10 @@
       await revealHome(cards);
       portal.classList.remove('is-passing');
     }
+    if (document.documentElement.dataset.theme === 'light') {
+      document.querySelector('meta[name=theme-color]').content = '#F5F6F8';
+    }
+    portalLink.focus({ preventScroll: true });
 
     const cleanUrl = new URL(location.href);
     cleanUrl.searchParams.delete('return');
@@ -114,3 +114,4 @@
 
   restorePortal();
 })();
+

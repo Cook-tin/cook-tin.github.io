@@ -138,6 +138,7 @@ const Gallery = (() => {
   let gsap = noMotion;
   let W = 0, H = 0, k = 1, planePx = 104;
   let entryTextures = 0;
+  let revealAfterRender = false;
   let loaded = 0, phase = 'idle', introPlayed = false, circleSpeed = 0;
   const zoomState = { i: null, t: 0, ov: 0 };
   let hovered = null, capAnim = 0;
@@ -192,11 +193,20 @@ const Gallery = (() => {
         if (phase === 'intro') setCount(Math.min(99, loaded / DATA.length * 100));
         if (i < 10) entryTextures++;
         if (phase === 'intro') {
-          if (passage?.incoming && entryTextures === 10) startCircle(true);
+          if (passage?.incoming && entryTextures === 10) {
+            if (gsap === noMotion) {
+              finishInstantly();
+              revealAfterRender = true;
+            } else startCircle(true);
+          }
           if (!passage?.incoming && loaded >= 8) startCircle();
         }
         wake();
-      }, undefined, () => { });
+      }, undefined, () => {
+        if (passage?.incoming && i < 10 && phase === 'intro') {
+          fallback(new Error('Could not load gallery entry photo ' + d.id));
+        }
+      });
     });
 
     computeLayout();
@@ -263,14 +273,13 @@ const Gallery = (() => {
   function beginIntro() {
     phase = 'intro';
     setCount(0);
-    if (REDUCED || gsap === noMotion || introPlayed) {
-      finishInstantly();
-      passage?.finishGalleryArrival();
+    if (passage?.incoming && !introPlayed) {
+      gsap.set(mark, { opacity: 1 });
       return;
     }
-    if (passage?.incoming) {
-      gsap.set(mark, { opacity: 1 });
-      gsap.delayedCall(1.35, () => startCircle(true));
+    if (REDUCED || gsap === noMotion || introPlayed) {
+      finishInstantly();
+      revealAfterRender = Boolean(passage?.incoming);
       return;
     }
 
@@ -314,7 +323,7 @@ const Gallery = (() => {
     });
 
     if (fromHome) {
-      requestAnimationFrame(() => requestAnimationFrame(() => passage.finishGalleryArrival()));
+      revealAfterRender = true;
       gsap.delayedCall(.32, () => { circleSpeed = .5 * Math.PI / 180; });
       gsap.delayedCall(1.68, collapse);
       return;
@@ -658,6 +667,10 @@ const Gallery = (() => {
     }
 
     renderer.render(scene, camera);
+    if (revealAfterRender) {
+      revealAfterRender = false;
+      passage.finishGalleryArrival();
+    }
   }
 
   function animateFor(duration) {

@@ -1,0 +1,35 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "./components/liquid-glass/glass-tabs.tsx";
+
+.dock.has-glass {
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+.floating-controls.has-glass .language-switch, .dock.has-glass .tab { display: none; }
+.dock.has-glass .dock-back, .site-switch {
+  border-radius: 999px;
+  background: rgb(25 32 43 / 90%);
+  box-shadow: 0 3px 8px #0004, 0 8px 24px #0005;
+}
+.dock.has-glass .dock-back { height: 48px; margin: 0; padding-inline: 20px; }
+.dock.has-glass .dock-back:hover { background: #2c3749; }
+.site-switch { vertical-align: middle; }
+.site-switch [role=radio] {
+  min-width: 64px;
+  border: 0;
+  background: transparent;
+  color: #edf3fc;
+  font: 600 14px/1 var(--sans);
+}
+.site-switch .site-highlight { background: #b8d4fc; }
+.site-switch:not([data-glass-traveling]) [aria-checked=true] { color: #101925; }
+.site-switch [role=radio]:focus-visible { outline: 2px solid #b8d4fc; outline-offset: 2px; }
+
+#language-tabs .site-switch { gap: 0; }
+#language-tabs [role=radio] { min-width: 44px; padding-inline: 0; }

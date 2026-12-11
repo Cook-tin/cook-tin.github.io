@@ -143,9 +143,12 @@
     }
 
     const projects = document.querySelector('#projects-title');
-    const projectHeading = watch(projects, timeline => maskedType(timeline, [projects], 0), { lines: [projects] });
-    for (const row of document.querySelectorAll('.project-row')) {
-      watch(row, timeline => wipe(timeline, [row], 0, { horizontal: true, distance: 28 }), { after: projectHeading });
+    watch(projects, timeline => maskedType(timeline, [projects], 0), { lines: [projects] });
+    // A fully clipped row starts outside the viewport when the gutter is narrower than its 28px offset.
+    const list = document.querySelector('#project-list');
+    const rows = [...list.querySelectorAll('.project-row')];
+    if (rows.length) {
+      watch(list, timeline => wipe(timeline, rows, .59, { horizontal: true, distance: 28, stagger: .115 }));
     }
 
     const contact = document.querySelector('#contact-title');
